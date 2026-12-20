@@ -37,3 +37,10 @@ def test_delete_todo():
     todo_id = client.post("/todos", json={"title": "temp"}).json()["id"]
     assert client.delete(f"/todos/{todo_id}").status_code == 204
     assert client.get(f"/todos/{todo_id}").status_code == 404
+
+
+def test_metrics_endpoint_exposes_request_counter():
+    client.get("/health")
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "http_requests_total" in response.text
