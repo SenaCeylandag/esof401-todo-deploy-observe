@@ -86,3 +86,55 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  smoke-test:
+    name: End-to-end smoke test
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the whole stack
+        run: docker compose up -d --build
+        env:
+          STUDENT_NAME: CI Pipeline
+          STUDENT_ID: ci
+
+      - name: Wait for the API to be healthy
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          echo "API did not start" && docker compose logs api && exit 1
+
+      - name: Generate traffic
+        run: python3 scripts/generate_traffic.py --duration 30
+
+      - name: Check metrics in Prometheus
+        run: |
+          sleep 10
+          result=$(curl -s --get http://localhost:9090/api/v1/query \
+            --data-urlencode 'query=sum(http_requests_total{job="todo-api"})')
+          echo "$result"
+          echo "$result" | grep -q '"value"'
+
+      - name: Check error logs in Loki
+        run: |
+          sleep 5
+          result=$(curl -s --get http://localhost:3100/loki/api/v1/query_range \
+            --data-urlencode 'query={service="todo-api", level="error"}' \
+            --data-urlencode 'limit=5')
+          echo "$result" | head -c 1000
+          echo "$result" | grep -q 'Simulated failure'
+
+      - name: Check Grafana is up
+        run: curl -sf -u admin:admin http://localhost:3000/api/search?query=To-Do
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
