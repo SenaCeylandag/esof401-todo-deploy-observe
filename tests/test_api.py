@@ -44,3 +44,7 @@ def test_metrics_endpoint_exposes_request_counter():
     response = client.get("/metrics")
     assert response.status_code == 200
     assert "http_requests_total" in response.text
+
+
+def test_simulated_error_returns_500():
+    assert client.get("/simulate/error").status_code == 500

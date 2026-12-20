@@ -127,3 +127,19 @@ def delete_todo(todo_id: int):
     del todos[todo_id]
     TODO_COUNT.set(len(todos))
     logger.info("Todo deleted", extra={"extra": {"todo_id": todo_id}})
+
+
+# --- endpoints used only to demonstrate errors and slow requests ---
+
+@app.get("/simulate/error")
+def simulate_error():
+    logger.error("Simulated failure: database connection lost")
+    raise HTTPException(status_code=500, detail="Simulated server error")
+
+
+@app.get("/simulate/slow")
+def simulate_slow(seconds: float = 1.5):
+    seconds = min(max(seconds, 0), 5)  # max 5 seconds
+    logger.warning("Slow request simulated", extra={"extra": {"seconds": seconds}})
+    time.sleep(seconds)
+    return {"slept_seconds": seconds}
