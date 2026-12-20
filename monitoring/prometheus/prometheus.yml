@@ -2,6 +2,9 @@ global:
   scrape_interval: 15s       # how often Prometheus collects metrics
   evaluation_interval: 15s   # how often alert rules are checked
 
+rule_files:
+  - alert-rules.yml   # path is relative to this file
+
 scrape_configs:
   # Prometheus monitors itself
   - job_name: prometheus

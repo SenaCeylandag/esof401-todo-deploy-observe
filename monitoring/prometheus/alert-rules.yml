@@ -1,0 +1,37 @@
+groups:
+  - name: todo-api-alerts
+    rules:
+      # fires when the API cannot be scraped for 1 minute
+      - alert: TodoApiDown
+        expr: up{job="todo-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "To-Do API is down"
+          description: "Prometheus could not reach the API for more than 1 minute."
+
+      # fires when more than 5% of requests return a 5xx error
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="todo-api", status=~"5.."}[1m]))
+            /
+          sum(rate(http_requests_total{job="todo-api"}[1m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate on To-Do API"
+          description: "More than 5% of requests failed in the last minute."
+
+      # fires when 95% of requests are slower than 1 second
+      - alert: SlowResponses
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="todo-api"}[1m]))) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "To-Do API is slow"
+          description: "p95 response time is above 1 second."
