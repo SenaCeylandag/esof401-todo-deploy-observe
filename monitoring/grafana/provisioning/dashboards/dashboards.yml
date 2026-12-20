@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: todo-api
+    folder: To-Do API
+    type: file
+    allowUiUpdates: true
+    options:
+      # dashboard JSON files are loaded from this folder
+      path: /var/lib/grafana/dashboards

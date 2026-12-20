@@ -1,0 +1,9 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy           # Grafana server calls Prometheus, not the browser
+    url: http://prometheus:9090
+    isDefault: true
