@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    image: todo-api:latest
+    container_name: todo-api
+    ports:
+      - "8000:8000"
+    environment:
+      # set these in a .env file (see .env.example)
+      STUDENT_NAME: ${STUDENT_NAME:-unknown}
+      STUDENT_ID: ${STUDENT_ID:-unknown}
+      LOG_LEVEL: INFO
+    restart: unless-stopped
