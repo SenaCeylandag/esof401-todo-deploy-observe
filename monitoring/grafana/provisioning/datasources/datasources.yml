@@ -7,3 +7,9 @@ datasources:
     access: proxy           # Grafana server calls Prometheus, not the browser
     url: http://prometheus:9090
     isDefault: true
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100

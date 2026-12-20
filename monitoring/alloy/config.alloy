@@ -1,0 +1,60 @@
+// Grafana Alloy collects container logs and sends them to Loki.
+
+// 1. find running containers through the Docker socket
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 2. keep only our API container and add useful labels
+discovery.relabel "api_only" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/todo-api"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    target_label = "service"
+    replacement  = "todo-api"
+  }
+}
+
+// 3. read the logs of those containers
+loki.source.docker "api_logs" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.api_only.output
+  forward_to = [loki.process.parse_json.receiver]
+}
+
+// 4. our logs are JSON, so turn the "level" field into a label
+//    -> we can filter by level in Grafana: {service="todo-api", level="error"}
+loki.process "parse_json" {
+  stage.json {
+    expressions = {
+      level = "level",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// 5. push to Loki
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
